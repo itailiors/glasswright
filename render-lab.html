@@ -1,0 +1,171 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="theme-color" content="#0b0a10" />
+    <title>Glasswright — Render Lab</title>
+    <style>
+      :root {
+        color-scheme: dark;
+        --bg: #0b0a10;
+        --surface: #171520;
+        --border: #2a2638;
+        --ink: #f2ece1;
+        --muted: #9e96ad;
+        --brass: #e6b966;
+      }
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        margin: 0;
+        padding: 24px 16px 48px;
+        background: var(--bg);
+        color: var(--ink);
+        font-family: system-ui, -apple-system, 'Segoe UI', sans-serif;
+        line-height: 1.45;
+      }
+      main {
+        max-width: 1120px;
+        margin: 0 auto;
+        display: grid;
+        gap: 18px;
+      }
+      h1 {
+        margin: 0;
+        font-size: 20px;
+        letter-spacing: 0.12em;
+        font-weight: 600;
+      }
+      .subtitle {
+        margin: 4px 0 0;
+        color: var(--muted);
+        font-size: 13px;
+      }
+      .toolbar {
+        background: var(--surface);
+        border: 1px solid var(--border);
+        border-radius: 10px;
+        padding: 12px 16px;
+        display: flex;
+        flex-wrap: wrap;
+        gap: 16px;
+        align-items: center;
+      }
+      button {
+        background: #211e2e;
+        color: var(--ink);
+        border: 1px solid var(--border);
+        border-radius: 6px;
+        padding: 7px 14px;
+        font-size: 13px;
+        cursor: pointer;
+      }
+      button:hover {
+        border-color: var(--brass);
+      }
+      button.active {
+        background: var(--brass);
+        color: #141219;
+        border-color: var(--brass);
+        font-weight: 600;
+      }
+      label.check {
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+        font-size: 13px;
+        color: var(--ink);
+        cursor: pointer;
+      }
+      input[type='checkbox'] {
+        accent-color: var(--brass);
+        width: 16px;
+        height: 16px;
+      }
+      .mono {
+        margin-left: auto;
+        font-variant-numeric: tabular-nums;
+        font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+        font-size: 12px;
+        color: var(--muted);
+      }
+      .card {
+        background: var(--surface);
+        border: 1px solid var(--border);
+        border-radius: 10px;
+        padding: 16px;
+        display: grid;
+        gap: 12px;
+      }
+      .card-head {
+        display: flex;
+        flex-wrap: wrap;
+        justify-content: space-between;
+        align-items: baseline;
+        gap: 8px;
+      }
+      .card-title {
+        font-size: 15px;
+        font-weight: 600;
+      }
+      .card-meta {
+        font-size: 12px;
+        color: var(--muted);
+      }
+      .stage-pair {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 18px;
+        align-items: flex-start;
+      }
+      .stage-box {
+        display: grid;
+        gap: 6px;
+      }
+      .stage-label {
+        font-size: 11px;
+        color: var(--muted);
+        font-variant-numeric: tabular-nums;
+      }
+      canvas {
+        display: block;
+        border-radius: 8px;
+        border: 1px solid var(--border);
+        cursor: crosshair;
+      }
+    </style>
+  </head>
+  <body>
+    <main>
+      <header>
+        <h1>GLASSWRIGHT · RENDER LAB</h1>
+        <p class="subtitle">
+          Canvas 2D inspection bench: 3 sample windows rendered at 390×390 and 640×640. Click any pane to toggle selection.
+        </p>
+      </header>
+
+      <section class="toolbar">
+        <button id="toggle-play" class="active" type="button">Pause Ray</button>
+        <label class="check">
+          <input id="reduced-motion" type="checkbox" />
+          reducedMotion (static guide, capped bloom, no chord flash)
+        </label>
+        <label class="check">
+          <input id="show-selection" type="checkbox" />
+          Highlight first pane
+        </label>
+        <label class="check">
+          <input id="band-pulse" type="checkbox" />
+          Band pulse demo (90 BPM kick / held bass / 8th hats)
+        </label>
+        <span id="perf-readout" class="mono">0.00 ms / 6 canvases</span>
+      </section>
+
+      <div id="samples"></div>
+    </main>
+
+    <script type="module" src="/src/render/lab.ts"></script>
+  </body>
+</html>

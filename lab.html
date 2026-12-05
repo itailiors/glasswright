@@ -1,0 +1,341 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="theme-color" content="#0b0a10" />
+    <title>Glasswright — Audio Listening Lab</title>
+    <style>
+      :root {
+        color-scheme: dark;
+        --bg: #0b0a10;
+        --surface: #171520;
+        --border: #2a2638;
+        --ink: #f2ece1;
+        --muted: #9e96ad;
+        --brass: #e6b966;
+        --ok: #5ec28a;
+        --fail: #d95858;
+      }
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        margin: 0;
+        padding: 24px 16px 48px;
+        background: var(--bg);
+        color: var(--ink);
+        font-family: system-ui, -apple-system, 'Segoe UI', sans-serif;
+        line-height: 1.45;
+      }
+      main {
+        max-width: 820px;
+        margin: 0 auto;
+        display: grid;
+        gap: 16px;
+      }
+      h1 {
+        margin: 0;
+        font-size: 20px;
+        letter-spacing: 0.1em;
+        font-weight: 600;
+      }
+      .subtitle {
+        margin: 4px 0 0;
+        color: var(--muted);
+        font-size: 13px;
+      }
+      .card {
+        background: var(--surface);
+        border: 1px solid var(--border);
+        border-radius: 10px;
+        padding: 16px;
+        display: grid;
+        gap: 12px;
+      }
+      .card-title {
+        font-size: 12px;
+        text-transform: uppercase;
+        letter-spacing: 0.1em;
+        color: var(--brass);
+        font-weight: 600;
+      }
+      .row {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 10px;
+        align-items: center;
+      }
+      label {
+        font-size: 13px;
+        color: var(--muted);
+      }
+      select,
+      button {
+        background: #211e2e;
+        color: var(--ink);
+        border: 1px solid var(--border);
+        border-radius: 6px;
+        padding: 8px 12px;
+        font-size: 13px;
+        cursor: pointer;
+      }
+      button:hover,
+      select:hover {
+        border-color: var(--brass);
+      }
+      button.primary {
+        border-color: var(--brass);
+        color: var(--brass);
+        font-weight: 600;
+      }
+      button.active {
+        background: var(--brass);
+        color: #141219;
+        border-color: var(--brass);
+        font-weight: 600;
+      }
+      button.drop-btn {
+        border-color: #d95858;
+        color: #f39a9a;
+        font-weight: 600;
+      }
+      .sliders {
+        display: grid;
+        gap: 10px;
+      }
+      .slider-row {
+        display: grid;
+        grid-template-columns: 128px 1fr 72px;
+        gap: 12px;
+        align-items: center;
+      }
+      input[type='range'] {
+        width: 100%;
+        accent-color: var(--brass);
+      }
+      .mono {
+        font-variant-numeric: tabular-nums;
+        font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+        font-size: 12px;
+        text-align: right;
+        color: var(--ink);
+      }
+      .meter-track {
+        width: 100%;
+        height: 10px;
+        background: #0e0c14;
+        border: 1px solid var(--border);
+        border-radius: 999px;
+        overflow: hidden;
+      }
+      .meter-fill {
+        height: 100%;
+        width: 0%;
+        background: linear-gradient(90deg, #34b8c9 0%, #e6b966 75%, #d95858 100%);
+        transition: width 40ms linear;
+      }
+      .phase-fill {
+        height: 100%;
+        width: 0%;
+        background: var(--brass);
+      }
+      .listen-box {
+        border-left: 3px solid var(--brass);
+        padding: 10px 12px;
+        background: #12101a;
+        font-size: 13px;
+        color: var(--ink);
+      }
+      .listen-box strong {
+        color: var(--brass);
+      }
+      table {
+        width: 100%;
+        border-collapse: collapse;
+        font-size: 12px;
+      }
+      th,
+      td {
+        text-align: left;
+        padding: 6px 8px;
+        border-bottom: 1px solid var(--border);
+      }
+      th {
+        color: var(--muted);
+        font-weight: 500;
+      }
+      .badge {
+        display: inline-block;
+        padding: 2px 7px;
+        border-radius: 4px;
+        font-weight: 600;
+        font-size: 11px;
+      }
+      .badge.pass {
+        background: rgba(94, 194, 138, 0.18);
+        color: var(--ok);
+      }
+      .badge.fail {
+        background: rgba(217, 88, 88, 0.2);
+        color: var(--fail);
+      }
+    </style>
+  </head>
+  <body>
+    <main>
+      <header>
+        <h1>GLASSWRIGHT · AUDIO LAB</h1>
+        <p class="subtitle">
+          Standalone Web Audio listening bench &amp; OfflineAudioContext self-test (uses real <code>computeAll</code> band generator).
+        </p>
+      </header>
+
+      <section class="card">
+        <div class="row">
+          <label for="window-select">Reference window</label>
+          <select id="window-select"></select>
+          <label for="richness-select">Richness</label>
+          <select id="richness-select">
+            <option value="triad">Triad (3)</option>
+            <option value="seventh" selected>Seventh (4)</option>
+            <option value="ninth">Ninth (5)</option>
+          </select>
+          <button id="play-btn" class="primary" type="button">Play</button>
+          <button id="mute-btn" type="button">Mute: Off</button>
+          <button id="bass-check-btn" type="button">Bass check (EQ bypass): Off</button>
+        </div>
+        <div class="row">
+          <span style="font-size: 12px; color: var(--muted)">Voice preview:</span>
+          <button id="preview-pad" type="button">Pad (G3)</button>
+          <button id="preview-pluck" type="button">Pluck (C4)</button>
+          <button id="preview-bell" type="button">Bell (C5)</button>
+          <button id="preview-rhodes" type="button">Rhodes (E4)</button>
+          <button id="preview-kick" type="button">Kick</button>
+          <button id="preview-snare" type="button">Snare</button>
+          <button id="preview-clap" type="button">Clap</button>
+          <button id="preview-hat" type="button">Hat</button>
+          <button id="preview-sub" type="button">Sub (C2)</button>
+        </div>
+      </section>
+
+      <section class="card">
+        <div class="card-title">Band</div>
+        <div class="row">
+          <label for="style-select">Style</label>
+          <select id="style-select"></select>
+
+          <label for="chord-style-select">Chord style</label>
+          <select id="chord-style-select"></select>
+
+          <span style="font-size: 13px; color: var(--muted)">Bars</span>
+          <button id="bars-2" type="button">2</button>
+          <button id="bars-4" type="button" class="active">4</button>
+
+          <span style="font-size: 13px; color: var(--muted)">Feel</span>
+          <button id="feel-prev" type="button">&lsaquo;</button>
+          <span id="feel-name" class="mono" style="min-width: 82px; text-align: center">Dusty</span>
+          <button id="feel-next" type="button">&rsaquo;</button>
+
+          <button id="drop-btn" class="drop-btn" type="button">Drop (1 bar)</button>
+        </div>
+        <div class="slider-row">
+          <label for="bpm-slider">Tempo (BPM)</label>
+          <input id="bpm-slider" type="range" min="60" max="160" step="1" value="82" />
+          <span id="bpm-val" class="mono">82 BPM</span>
+        </div>
+        <div class="row">
+          <span style="font-size: 12px; color: var(--muted)">Layers (apply on next bar):</span>
+          <button id="layer-chords" type="button" class="active">Chords</button>
+          <button id="layer-arp" type="button" class="active">Arp</button>
+          <button id="layer-bass" type="button" class="active">Bass</button>
+          <button id="layer-drums" type="button" class="active">Drums</button>
+        </div>
+      </section>
+
+      <section class="card sliders">
+        <div class="slider-row">
+          <label for="gain-pad">Pad level</label>
+          <input id="gain-pad" type="range" min="0" max="1.5" step="0.01" value="1" />
+          <span id="gain-pad-val" class="mono">100%</span>
+        </div>
+        <div class="slider-row">
+          <label for="gain-pluck">Pluck level</label>
+          <input id="gain-pluck" type="range" min="0" max="1.5" step="0.01" value="1" />
+          <span id="gain-pluck-val" class="mono">100%</span>
+        </div>
+        <div class="slider-row">
+          <label for="gain-bell">Bell level</label>
+          <input id="gain-bell" type="range" min="0" max="1.5" step="0.01" value="1" />
+          <span id="gain-bell-val" class="mono">100%</span>
+        </div>
+        <div class="slider-row">
+          <label for="gain-rhodes">Rhodes level</label>
+          <input id="gain-rhodes" type="range" min="0" max="1.5" step="0.01" value="1" />
+          <span id="gain-rhodes-val" class="mono">100%</span>
+        </div>
+        <div class="slider-row">
+          <label for="gain-sub">Sub bass level</label>
+          <input id="gain-sub" type="range" min="0" max="1.5" step="0.01" value="1" />
+          <span id="gain-sub-val" class="mono">100%</span>
+        </div>
+        <div class="slider-row">
+          <label for="gain-kick">Kick level</label>
+          <input id="gain-kick" type="range" min="0" max="1.5" step="0.01" value="1" />
+          <span id="gain-kick-val" class="mono">100%</span>
+        </div>
+        <div class="slider-row">
+          <label for="reverb-wet">Reverb wet</label>
+          <input id="reverb-wet" type="range" min="0" max="2" step="0.01" value="1" />
+          <span id="reverb-wet-val" class="mono">1.00×</span>
+        </div>
+      </section>
+
+      <section class="card">
+        <div class="slider-row">
+          <label>Master level</label>
+          <div class="meter-track"><div id="master-meter" class="meter-fill"></div></div>
+          <span id="master-db" class="mono">-inf dB</span>
+        </div>
+        <div class="slider-row">
+          <label>Cycle phase</label>
+          <div class="meter-track"><div id="phase-meter" class="phase-fill"></div></div>
+          <span id="phase-val" class="mono">0.00 / 11.7s</span>
+        </div>
+        <div class="row" style="justify-content: space-between; font-size: 12px; color: var(--muted)">
+          <span id="window-meta"></span>
+          <span id="pulse-meta" class="mono">Pulse K:0.00 B:0.00 H:0.00</span>
+          <span id="voice-count" class="mono">Voices: 0 / 40</span>
+        </div>
+      </section>
+
+      <section class="listen-box" id="listen-notes"></section>
+
+      <section class="card">
+        <div class="row" style="justify-content: space-between">
+          <div>
+            <strong style="font-size: 14px">Offline Render Self-Test (Lo-fi, House &amp; Dense 12-Pane)</strong>
+            <div style="font-size: 12px; color: var(--muted)">
+              Verifies peak &lt; -1 dBFS (0.89) with ALL layers on, zero NaN/Infinity, DC &lt; 0.01, &le; 40 voices, onsets &le; 5 ms (after 6 ms lookahead), chord-only &lt; 120 Hz RMS &le; -12 dB, and rhythm 40&ndash;100 Hz &gt; chord by &ge; 6 dB.
+            </div>
+          </div>
+          <button id="selftest-btn" class="primary" type="button">Run audio self-test</button>
+        </div>
+        <div id="selftest-status" style="font-size: 12px; color: var(--muted)">Ready.</div>
+        <table>
+          <thead>
+            <tr>
+              <th>Window</th>
+              <th>Check</th>
+              <th>Status</th>
+              <th>Measured</th>
+            </tr>
+          </thead>
+          <tbody id="selftest-body"></tbody>
+        </table>
+      </section>
+    </main>
+
+    <script type="module" src="/src/audio/lab.ts"></script>
+  </body>
+</html>

@@ -1,3 +1,4 @@
+import { periodFor } from '../groove';
 import { colorById, PALETTE } from '../palette';
 import type { Reharm, Substitutions } from '../types';
 import { chordFor } from './chords';
@@ -110,7 +111,7 @@ export const reharm: Reharm = (win, seed) => {
         }
       : win.groove,
     ray: {
-      periodSec: win.ray.periodSec,
+      periodSec: win.groove ? periodFor(win.groove) : win.ray.periodSec,
       angle: win.ray.angle,
     },
   };

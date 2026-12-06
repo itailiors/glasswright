@@ -1,5 +1,5 @@
 import { windowIsValid } from '../engine';
-import { normalizeWindow } from '../groove';
+import { normalizeWindow, periodFor } from '../groove';
 import type { GlassWindow, SavedWindow } from '../types';
 import { defaultTitleForWindow } from './chords';
 
@@ -88,7 +88,7 @@ function cloneWindow(win: GlassWindow): GlassWindow {
       layers: { ...win.groove.layers },
     },
     ray: {
-      periodSec: win.ray.periodSec,
+      periodSec: periodFor(win.groove),
       angle: win.ray.angle,
     },
     panes: win.panes.map((p) => ({
@@ -191,8 +191,11 @@ export function createGalleryStore(options: GalleryStoreOptions = {}): GallerySt
   const maxItems = Math.max(1, Math.floor(options.maxItems ?? GALLERY_MAX_ITEMS));
 
   let memoryCache: SavedWindow[] | null = null;
+  // True when the last write failed to persist: memoryCache is then newer than storage.
+  let unpersisted = false;
 
   const readItems = (): SavedWindow[] => {
+    if (unpersisted && memoryCache) return memoryCache.map(cloneSaved);
     if (storage) {
       try {
         const raw = storage.getItem(key);
@@ -206,10 +209,15 @@ export function createGalleryStore(options: GalleryStoreOptions = {}): GallerySt
     return memoryCache ? memoryCache.map(cloneSaved) : [];
   };
 
-  const writeItems = (
-    items: SavedWindow[],
-    allowTrimOldest: boolean,
-  ): { items: SavedWindow[]; droppedByQuota: number; quotaExceeded: boolean; persisted: boolean } => {
+  type WriteOutcome = { items: SavedWindow[]; droppedByQuota: number; quotaExceeded: boolean; persisted: boolean };
+
+  const writeItems = (items: SavedWindow[], allowTrimOldest: boolean): WriteOutcome => {
+    const outcome = writeItemsRaw(items, allowTrimOldest);
+    unpersisted = Boolean(storage) && !outcome.persisted;
+    return outcome;
+  };
+
+  const writeItemsRaw = (items: SavedWindow[], allowTrimOldest: boolean): WriteOutcome => {
     let working = items.slice(0, maxItems);
     memoryCache = working.map(cloneSaved);
 

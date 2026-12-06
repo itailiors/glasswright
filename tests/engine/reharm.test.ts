@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { reharm, substitutions } from '../../src/engine';
-import { defaultGroove } from '../../src/groove';
+import { defaultGroove, periodFor } from '../../src/groove';
 import { PALETTE } from '../../src/palette';
 import type { GlassWindow, Pane } from '../../src/types';
 
@@ -25,7 +25,7 @@ function makeWindow(panes: Pane[], partial?: Partial<GlassWindow>): GlassWindow 
     root: 60,
     richness: 'seventh',
     groove: defaultGroove(),
-    ray: { periodSec: 4, angle: 0 },
+    ray: { periodSec: periodFor(defaultGroove()), angle: 0 },
     ...partial,
   };
 }

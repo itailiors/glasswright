@@ -1,5 +1,5 @@
 ---
-updated: 2026-12-05
+updated: 2026-12-06
 project: Glasswright
 waiting_on_me: ["Listen test by ear (styles, Drop, bass, clip, MIDI in a DAW)"]
 urgent: []

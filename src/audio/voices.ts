@@ -313,8 +313,15 @@ function createVoiceHandle(
       return;
     }
 
-    const rel = Math.max(0.002, releaseSec ?? 0.012);
-    gainParam.cancelScheduledValues(t);
+    // Hold the envelope's current level at t (plain cancelScheduledValues would snap the gain
+    // back to an earlier value mid-envelope and click), then fade out from there.
+    const rel = Math.max(0.002, releaseSec ?? 0.02);
+    const holdable = gainParam as AudioParam & { cancelAndHoldAtTime?: (when: number) => AudioParam };
+    if (typeof holdable.cancelAndHoldAtTime === 'function') {
+      holdable.cancelAndHoldAtTime(t);
+    } else {
+      gainParam.cancelScheduledValues(t);
+    }
     gainParam.setTargetAtTime(0, t, rel / 3.5);
     const stopAt = t + rel + 0.003;
     for (let i = 0; i < sources.length; i++) {

@@ -400,7 +400,7 @@ function initRenderLab(): void {
 
     for (let r = 0; r < runtimes.length; r++) {
       const rt = runtimes[r];
-      const period = rt.spec.window.ray.periodSec;
+      const period = periodFor(rt.spec.window.groove);
       const t = wrapPhase(elapsedSec, period);
       const rayPos = t / period;
       const hits = computeHitsFromNotes(rt.notes, period, t);

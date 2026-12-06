@@ -158,6 +158,8 @@ export function Editor(props: EditorProps) {
   } | null>(null);
 
   const stageRef = useRef<HTMLDivElement | null>(null);
+  const shapeMenuRef = useRef<HTMLDivElement | null>(null);
+  const shapeMenuWasOpenRef = useRef(false);
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const audioRef = useRef<AudioEngine | null>(null);
   if (!audioRef.current) {
@@ -1040,6 +1042,36 @@ export function Editor(props: EditorProps) {
     [unlockAudioFromGesture],
   );
 
+  // Shape menu focus: move into the menu when it opens, back to the stage when it closes.
+  useEffect(() => {
+    if (shapeMenuOpen) {
+      shapeMenuWasOpenRef.current = true;
+      shapeMenuRef.current?.querySelector<HTMLElement>('[role="menuitem"]')?.focus();
+    } else if (shapeMenuWasOpenRef.current) {
+      shapeMenuWasOpenRef.current = false;
+      const active = document.activeElement;
+      if (!active || active === document.body) stageRef.current?.focus();
+    }
+  }, [shapeMenuOpen]);
+
+  const handleShapeMenuKeyDown = useCallback((e: ReactKeyboardEvent<HTMLDivElement>) => {
+    const keys = ['ArrowDown', 'ArrowUp', 'ArrowLeft', 'ArrowRight', 'Home', 'End'];
+    if (!keys.includes(e.key)) return;
+    const items = Array.from(
+      e.currentTarget.querySelectorAll<HTMLElement>('[role="menuitem"]'),
+    );
+    if (items.length === 0) return;
+    e.preventDefault();
+    e.stopPropagation();
+    const cur = items.indexOf(document.activeElement as HTMLElement);
+    let next = cur;
+    if (e.key === 'Home') next = 0;
+    else if (e.key === 'End') next = items.length - 1;
+    else if (e.key === 'ArrowDown' || e.key === 'ArrowRight') next = (cur + 1) % items.length;
+    else next = (cur - 1 + items.length) % items.length;
+    items[next].focus();
+  }, []);
+
   const handleStageKeyDown = useCallback(
     (e: ReactKeyboardEvent<HTMLDivElement>) => {
       const target = e.target as HTMLElement | null;
@@ -1721,7 +1753,9 @@ export function Editor(props: EditorProps) {
                 className="gw-shape-menu"
                 role="menu"
                 aria-label="Add shape at stage centre"
+                ref={shapeMenuRef}
                 onPointerDown={(e) => e.stopPropagation()}
+                onKeyDown={handleShapeMenuKeyDown}
               >
                 <span className="gw-shape-menu-title">Add shape</span>
                 <button
